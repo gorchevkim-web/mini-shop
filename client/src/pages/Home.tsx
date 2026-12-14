@@ -1,22 +1,13 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { API_URL } from "../api";
+import { ErrorBox, LoadingBox } from "../components/Status";
 import ProductCard from "../components/ProductCard";
-import { products } from "../data/products";
+import { useApi } from "../hooks/useApi";
+import { fetchProducts } from "../lib/api-client";
 
 export default function Home() {
-  const [message, setMessage] = useState("Loading...");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetch(`${API_URL}/api/hello`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Server answered ${res.status}`);
-        return res.json();
-      })
-      .then((data) => setMessage(data.message))
-      .catch((err) => setError(err.message));
-  }, []);
+  const { data, error, loading, reload } = useApi("home-featured", (signal) =>
+    fetchProducts({ limit: 4 }, signal),
+  );
 
   return (
     <>
@@ -40,20 +31,21 @@ export default function Home() {
             See all
           </Link>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {products.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+
+        <div className="mt-4">
+          {error ? (
+            <ErrorBox message={error} onRetry={reload} />
+          ) : loading && !data ? (
+            <LoadingBox text="Loading products..." />
+          ) : (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {data?.items.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
-
-      <p
-        className={`mt-6 rounded-lg p-3 text-sm ${
-          error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
-        }`}
-      >
-        {error ? `Could not reach the API: ${error}` : `API says: ${message}`}
-      </p>
     </>
   );
 }

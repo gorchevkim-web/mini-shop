@@ -1,8 +1,12 @@
 import { Link } from "react-router";
 import { useCart, type CartItem } from "../context/cart-context";
 import { MAX_QUANTITY } from "../context/CartProvider";
-import { products, type Product } from "../data/products";
+import { ErrorBox, LoadingBox } from "../components/Status";
+import { useApi } from "../hooks/useApi";
+import { fetchProducts } from "../lib/api-client";
+import { tintFor } from "../lib/category-style";
 import { formatPrice } from "../lib/format";
+import type { Product } from "../types/product";
 import { computeTotals, FREE_SHIPPING_FROM } from "../lib/money";
 
 type Line = { item: CartItem; product: Product };
@@ -10,14 +14,42 @@ type Line = { item: CartItem; product: Product };
 export default function Cart() {
   const { items, setQuantity, remove, clear } = useCart();
 
+  // The cart only knows ids and quantities. We ask the server for the real names and prices.
+  const idList = items.map((i) => i.productId).sort((a, b) => a - b);
+  const { data, error, loading, reload } = useApi(`cart|${idList.join(",")}`, (signal) =>
+    idList.length === 0 ? Promise.resolve({ items: [] as Product[], total: 0 }) : fetchProducts({ ids: idList }, signal),
+  );
+
   // Join each cart item with its product. Items whose product no longer exists are skipped.
   const lines: Line[] = items.flatMap((item) => {
-    const product = products.find((p) => p.id === item.productId);
+    const product = data?.items.find((p) => p.id === item.productId);
     return product ? [{ item, product }] : [];
   });
 
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
   const totals = computeTotals(subtotal);
+
+  if (error) {
+    return (
+      <section>
+        <h1 className="text-3xl font-bold text-slate-900">Your cart</h1>
+        <div className="mt-6">
+          <ErrorBox message={error} onRetry={reload} />
+        </div>
+      </section>
+    );
+  }
+
+  if (items.length > 0 && (!data || (loading && lines.length === 0))) {
+    return (
+      <section>
+        <h1 className="text-3xl font-bold text-slate-900">Your cart</h1>
+        <div className="mt-6">
+          <LoadingBox text="Loading your cart..." />
+        </div>
+      </section>
+    );
+  }
 
   if (lines.length === 0) {
     return (
@@ -52,7 +84,7 @@ export default function Cart() {
             <li key={product.id} className="flex items-center gap-4 p-4">
               <Link
                 to={`/products/${product.id}`}
-                className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-lg text-3xl font-bold ${product.tint}`}
+                className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-lg text-3xl font-bold ${tintFor(product.category)}`}
                 aria-hidden="true"
                 tabIndex={-1}
               >

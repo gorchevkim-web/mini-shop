@@ -1,37 +1,44 @@
 import { useState } from "react";
+import { ErrorBox, LoadingBox } from "../components/Status";
 import ProductCard from "../components/ProductCard";
-import { products } from "../data/products";
+import { useApi } from "../hooks/useApi";
+import { useDebounce } from "../hooks/useDebounce";
+import { fetchProducts, type SortOption } from "../lib/api-client";
+import { CATEGORIES } from "../lib/category-style";
 
-// "All" plus every category name that appears in the products (no repeats).
-const categories = ["All", ...new Set(products.map((p) => p.category))];
+const categories = ["All", ...CATEGORIES];
+
+const sortOptions: { value: SortOption; label: string }[] = [
+  { value: "featured", label: "Featured" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "name", label: "Name: A to Z" },
+];
 
 export default function Products() {
-  // State = values that React remembers. When one changes, the page redraws.
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState<SortOption>("featured");
 
-  const text = query.trim().toLowerCase();
+  // Wait until the user stops typing for 300 ms, then ask the server.
+  const search = useDebounce(query.trim(), 300);
 
-  // Keep only the products that match BOTH the category and the search text.
-  const visible = products.filter((p) => {
-    const matchesCategory = category === "All" || p.category === category;
-    const matchesText =
-      text === "" ||
-      p.name.toLowerCase().includes(text) ||
-      p.description.toLowerCase().includes(text);
-    return matchesCategory && matchesText;
-  });
+  // The SERVER does the searching, filtering and sorting now.
+  const { data, error, loading, reload } = useApi(`products|${search}|${category}|${sort}`, (signal) =>
+    fetchProducts({ search, category: category === "All" ? undefined : category, sort }, signal),
+  );
 
   function clearFilters() {
     setQuery("");
     setCategory("All");
+    setSort("featured");
   }
 
   return (
     <section>
       <h1 className="text-3xl font-bold text-slate-900">All products</h1>
 
-      <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -50,44 +57,74 @@ export default function Products() {
           ))}
         </div>
 
-        <div>
-          <label htmlFor="search" className="sr-only">
-            Search products
-          </label>
-          <input
-            id="search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm md:w-72"
-          />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div>
+            <label htmlFor="search" className="sr-only">
+              Search products
+            </label>
+            <input
+              id="search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products..."
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-64"
+            />
+          </div>
+          <div>
+            <label htmlFor="sort" className="sr-only">
+              Sort products
+            </label>
+            <select
+              id="sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortOption)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              {sortOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-slate-500">
-        {visible.length} of {products.length} items
-      </p>
+      <div className="mt-4">
+        {error ? (
+          <ErrorBox message={error} onRetry={reload} />
+        ) : !data ? (
+          <LoadingBox text="Loading products..." />
+        ) : (
+          <>
+            <p className="text-sm text-slate-500" aria-live="polite">
+              {data.total} {data.total === 1 ? "item" : "items"}
+              {loading && " (updating...)"}
+            </p>
 
-      {visible.length > 0 ? (
-        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {visible.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-10 rounded-xl border border-dashed border-slate-300 p-10 text-center">
-          <p className="font-semibold text-slate-900">No products found</p>
-          <p className="mt-1 text-sm text-slate-500">Try a different word or category.</p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Clear filters
-          </button>
-        </div>
-      )}
+            {data.items.length > 0 ? (
+              <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {data.items.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6 rounded-xl border border-dashed border-slate-300 p-10 text-center">
+                <p className="font-semibold text-slate-900">No products found</p>
+                <p className="mt-1 text-sm text-slate-500">Try a different word or category.</p>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

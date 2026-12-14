@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import type { Product } from "../data/products";
+import type { Product } from "../types/product";
+import { tintFor } from "../lib/category-style";
 import { formatPrice } from "../lib/format";
 import AddToCartButton from "./AddToCartButton";
 
@@ -13,7 +14,7 @@ export default function ProductCard({ product }: Props) {
       <Link to={`/products/${product.id}`}>
         {/* Picture placeholder: a colored block with the first letter. Real pictures come later. */}
         <div
-          className={`flex aspect-square items-center justify-center text-6xl font-bold ${product.tint}`}
+          className={`flex aspect-square items-center justify-center text-6xl font-bold ${tintFor(product.category)}`}
           aria-hidden="true"
         >
           {product.name.charAt(0)}
