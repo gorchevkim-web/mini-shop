@@ -1,0 +1,29 @@
+// This file describes our database tables. Prisma turns it into SQL and TypeScript code.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  // Money is stored as an exact decimal (never Float, which can give 0.1 + 0.2 = 0.30000000000000004)
+  price       Decimal  @db.Decimal(10, 2)
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([categoryId])
+}

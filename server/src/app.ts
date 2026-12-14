@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
+import categoriesRouter from "./routes/categories";
 import productsRouter from "./routes/products";
+import { prisma } from "./lib/prisma";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 
 const app = express();
@@ -16,7 +18,14 @@ app.get("/api/hello", (_req, res) => {
   res.json({ message: "Hello from the Mini Shop API" });
 });
 
+// Is the database reachable? Handy when something does not work.
+app.get("/api/health/db", async (_req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.json({ status: "ok", database: "connected" });
+});
+
 app.use("/api/products", productsRouter);
+app.use("/api/categories", categoriesRouter);
 
 // These two must stay LAST
 app.use(notFound);
