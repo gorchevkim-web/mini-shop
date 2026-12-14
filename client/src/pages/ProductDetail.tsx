@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { products } from "../data/products";
 import { formatPrice } from "../lib/format";
+import AddToCartButton from "../components/AddToCartButton";
 
 export default function ProductDetail() {
   // useParams reads the :id part of the address, for example /products/3 gives id = "3"
@@ -39,12 +40,9 @@ export default function ProductDetail() {
           <h1 className="mt-1 text-3xl font-bold text-slate-900">{product.name}</h1>
           <p className="mt-3 text-2xl font-bold text-slate-900">{formatPrice(product.price)}</p>
           <p className="mt-4 text-slate-600">{product.description}</p>
-          <button
-            type="button"
-            className="mt-6 rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
-          >
-            Add to cart
-          </button>
+          <div className="mt-6">
+            <AddToCartButton productId={product.id} size="large" />
+          </div>
         </div>
       </div>
     </section>

@@ -1,20 +1,35 @@
 import { Link, NavLink } from "react-router";
+import { useCart } from "../context/cart-context";
 
 // NavLink tells us if its page is the current one (isActive), so we can highlight it.
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `hover:text-slate-900 ${isActive ? "text-slate-900 underline underline-offset-8" : ""}`;
+  `inline-flex items-center whitespace-nowrap hover:text-slate-900 ${
+    isActive ? "text-slate-900 underline underline-offset-8" : ""
+  }`;
 
 export default function Header() {
+  const { count } = useCart();
+
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-        <Link to="/" className="text-xl font-bold text-slate-900">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
+        <Link to="/" className="whitespace-nowrap text-xl font-bold text-slate-900">
           Mini Shop
         </Link>
-        <nav className="flex items-center gap-6 text-sm font-medium text-slate-600">
+        <nav className="flex items-center gap-4 text-sm font-medium text-slate-600 sm:gap-6">
           <NavLink to="/" end className={linkClass}>Home</NavLink>
           <NavLink to="/products" className={linkClass}>Products</NavLink>
-          <NavLink to="/cart" className={linkClass}>Cart</NavLink>
+          <NavLink to="/cart" className={linkClass}>
+            Cart
+            {count > 0 && (
+              <span
+                className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs font-semibold text-white"
+                aria-label={`${count} items in cart`}
+              >
+                {count}
+              </span>
+            )}
+          </NavLink>
           <Link
             to="/login"
             className="rounded-lg bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
