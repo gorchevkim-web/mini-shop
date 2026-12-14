@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { API_URL } from "./api";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import ProductCard from "./components/ProductCard";
+import { products } from "./data/products";
 
 function App() {
   const [message, setMessage] = useState("Loading...");
@@ -33,6 +35,15 @@ function App() {
           >
             Browse products
           </a>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-2xl font-bold text-slate-900">Featured products</h2>
+          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
         </section>
 
         <p
