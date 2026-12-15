@@ -27,3 +27,18 @@ model Product {
 
   @@index([categoryId])
 }
+
+// Who can do what. New users are always CUSTOMER. Admins are made by hand (Phase 7).
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique // we save it in lowercase, so "A@x.com" and "a@x.com" are the same person
+  name         String
+  passwordHash String // the bcrypt hash. We NEVER save the real password.
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+}
