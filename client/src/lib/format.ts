@@ -7,3 +7,9 @@ const aed = new Intl.NumberFormat("en-AE", {
 export function formatPrice(amount: number) {
   return aed.format(amount);
 }
+
+const dateTime = new Intl.DateTimeFormat("en-AE", { dateStyle: "medium", timeStyle: "short" });
+
+export function formatDateTime(iso: string) {
+  return dateTime.format(new Date(iso));
+}

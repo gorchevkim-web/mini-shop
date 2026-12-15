@@ -18,7 +18,7 @@ export default function Header() {
         <Link to="/" className="whitespace-nowrap text-xl font-bold text-slate-900">
           Mini Shop
         </Link>
-        <nav className="flex items-center gap-4 text-sm font-medium text-slate-600 sm:gap-6">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-slate-600 sm:gap-x-6">
           <NavLink to="/" end className={linkClass}>Home</NavLink>
           <NavLink to="/products" className={linkClass}>Products</NavLink>
           <NavLink to="/cart" className={linkClass}>
@@ -32,6 +32,7 @@ export default function Header() {
               </span>
             )}
           </NavLink>
+          {user && <NavLink to="/orders" className={linkClass}>Orders</NavLink>}
           {loading ? null : user ? (
             <>
               <span className="max-w-32 truncate text-slate-900" title={user.email}>

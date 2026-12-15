@@ -23,3 +23,22 @@ export function validateName(name: string): string {
   if (value.length > 80) return "Name is too long";
   return "";
 }
+
+export function validatePhone(phone: string): string {
+  if (!/^[0-9+()\-\s]{7,20}$/.test(phone.trim())) return "Enter a valid phone number";
+  return "";
+}
+
+export function validateAddress(address: string): string {
+  const value = address.trim();
+  if (value.length < 5) return "Enter your full address";
+  if (value.length > 200) return "Address is too long";
+  return "";
+}
+
+export function validateCity(city: string): string {
+  const value = city.trim();
+  if (value.length < 2) return "Enter your city";
+  if (value.length > 60) return "City name is too long";
+  return "";
+}

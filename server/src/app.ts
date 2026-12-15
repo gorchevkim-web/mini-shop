@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import authRouter from "./routes/auth";
 import categoriesRouter from "./routes/categories";
+import ordersRouter from "./routes/orders";
 import productsRouter from "./routes/products";
 import { prisma } from "./lib/prisma";
 import { errorHandler, notFound } from "./middleware/errorHandler";
@@ -28,6 +29,7 @@ app.get("/api/health/db", async (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/categories", categoriesRouter);
+app.use("/api/orders", ordersRouter);
 
 // These two must stay LAST
 app.use(notFound);

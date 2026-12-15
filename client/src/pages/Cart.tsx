@@ -164,13 +164,12 @@ export default function Cart() {
             </p>
           )}
 
-          <button
-            type="button"
-            disabled
-            className="mt-5 w-full cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500"
+          <Link
+            to="/checkout"
+            className="mt-5 block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            Checkout (coming in Phase 6)
-          </button>
+            Checkout
+          </Link>
         </aside>
       </div>
     </section>

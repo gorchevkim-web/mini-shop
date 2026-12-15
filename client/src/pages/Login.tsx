@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import FormField from "../components/FormField";
 import { ErrorBox } from "../components/Status";
 import { useAuth } from "../context/auth-context";
@@ -9,6 +9,9 @@ import { validateEmail } from "../lib/validation";
 export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // RequireAuth sends us here with the page the user wanted, so we can return there after login.
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -16,7 +19,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   // Already logged in? Nothing to do here.
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={from} replace />;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault(); // stop the browser from reloading the page
@@ -31,7 +34,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate("/", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) {
         const f = err.fieldErrors;

@@ -90,3 +90,30 @@ export function loginUser(input: { email: string; password: string }) {
 export function fetchMe(signal?: AbortSignal) {
   return request<{ user: PublicUser }>("/api/auth/me", { signal });
 }
+
+export type ShippingInput = { name: string; phone: string; address: string; city: string };
+export type OrderStatus = "PLACED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+export type Order = {
+  id: number;
+  status: OrderStatus;
+  createdAt: string;
+  subtotal: number;
+  shippingFee: number;
+  vat: number;
+  total: number;
+  shipTo: ShippingInput;
+  items: { productId: number; name: string; unitPrice: number; quantity: number; lineTotal: number }[];
+};
+
+// Note: we send only product ids and quantities. The server decides the prices.
+export function createOrder(input: { items: { productId: number; quantity: number }[]; shipping: ShippingInput }) {
+  return request<{ order: Order }>("/api/orders", { method: "POST", body: input });
+}
+
+export function fetchOrders(signal?: AbortSignal) {
+  return request<{ items: Order[]; total: number }>("/api/orders", { signal });
+}
+
+export function fetchOrder(id: string, signal?: AbortSignal) {
+  return request<{ item: Order }>(`/api/orders/${encodeURIComponent(id)}`, { signal });
+}
