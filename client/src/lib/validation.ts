@@ -11,7 +11,7 @@ export function validateEmail(email: string): string {
 export function validatePassword(password: string): string {
   if (!password) return "Enter a password";
   if (password.length < 8) return "Use at least 8 characters";
-  if (password.length > 128) return "Use at most 128 characters";
+  if (new TextEncoder().encode(password).length > 72) return "Use at most 72 characters";
   if (!/[A-Za-z]/.test(password)) return "Add at least one letter";
   if (!/[0-9]/.test(password)) return "Add at least one number";
   return "";

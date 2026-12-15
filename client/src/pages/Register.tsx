@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import FormField from "../components/FormField";
+import { ErrorBox } from "../components/Status";
+import { ApiError, registerUser } from "../lib/api-client";
 import { validateEmail, validateName, validatePassword } from "../lib/validation";
 
 type Errors = { name?: string; email?: string; password?: string; confirm?: string };
@@ -11,10 +13,15 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [createdEmail, setCreatedEmail] = useState("");
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return; // ignore a second click while we wait for the server
+
+    // Step 1: quick checks in the browser. They help the user, but the server checks again.
     const next: Errors = {
       name: validateName(name),
       email: validateEmail(email),
@@ -22,10 +29,34 @@ export default function Register() {
       confirm: confirm === password ? "" : "The passwords do not match",
     };
     setErrors(next);
-    setDone(false);
-    if (!next.name && !next.email && !next.password && !next.confirm) {
-      // Phase 5 will send the data to the server, which hashes the password with bcrypt.
-      setDone(true);
+    setServerError("");
+    setCreatedEmail("");
+    if (next.name || next.email || next.password || next.confirm) return;
+
+    // Step 2: send the data to the server.
+    setSubmitting(true);
+    try {
+      const { user } = await registerUser({ name: name.trim(), email: email.trim(), password });
+      setCreatedEmail(user.email);
+      setName("");
+      setEmail("");
+      setPassword("");
+      setConfirm("");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setErrors({ email: err.message }); // "An account with this email already exists"
+      } else if (err instanceof ApiError && err.status === 400) {
+        // The server named the wrong fields. Show its message under each one.
+        setErrors({
+          name: err.fieldErrors.name?.[0],
+          email: err.fieldErrors.email?.[0],
+          password: err.fieldErrors.password?.[0],
+        });
+      } else {
+        setServerError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -66,15 +97,22 @@ export default function Register() {
         />
         <button
           type="submit"
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700"
+          disabled={submitting}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Create account
+          {submitting ? "Creating account..." : "Create account"}
         </button>
       </form>
 
-      {done && (
-        <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status">
-          The form is valid. Saving the account on the server comes in Phase 5.
+      {serverError && (
+        <div className="mt-4">
+          <ErrorBox message={serverError} />
+        </div>
+      )}
+
+      {createdEmail && (
+        <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+          Account created for {createdEmail}. Login is the next step we build.
         </p>
       )}
 

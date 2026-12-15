@@ -11,11 +11,31 @@ export type ProductQuery = {
   limit?: number;
 };
 
+// An error that remembers the HTTP status and, for 400 answers, which form field was wrong.
+export class ApiError extends Error {
+  status: number;
+  fieldErrors: Record<string, string[]>;
+
+  constructor(message: string, status: number, fieldErrors: Record<string, string[]> = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+type RequestOptions = { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal };
+
 // One function for every request, so errors are handled in ONE place.
-async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(path: string, { method = "GET", body, signal }: RequestOptions = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { signal });
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      signal,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch (err) {
     if (signal?.aborted) throw err; // the page asked to cancel, not a real error
     throw new Error("Cannot reach the server. Is it running?", { cause: err });
@@ -23,13 +43,15 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
 
   if (!res.ok) {
     let message = `The server answered with status ${res.status}`;
+    let fieldErrors: Record<string, string[]> = {};
     try {
-      const body = await res.json();
-      if (body?.error?.message) message = body.error.message;
+      const data = await res.json();
+      if (data?.error?.message) message = data.error.message;
+      if (data?.error?.details && typeof data.error.details === "object") fieldErrors = data.error.details;
     } catch {
       // the body was not JSON, keep the default message
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status, fieldErrors);
   }
   return (await res.json()) as T;
 }
@@ -42,9 +64,16 @@ export function fetchProducts(query: ProductQuery = {}, signal?: AbortSignal) {
   if (query.ids) params.set("ids", query.ids.join(","));
   if (query.limit) params.set("limit", String(query.limit));
   const qs = params.toString();
-  return request<{ items: Product[]; total: number }>(`/api/products${qs ? `?${qs}` : ""}`, signal);
+  return request<{ items: Product[]; total: number }>(`/api/products${qs ? `?${qs}` : ""}`, { signal });
 }
 
 export function fetchProduct(id: string, signal?: AbortSignal) {
-  return request<{ item: Product }>(`/api/products/${encodeURIComponent(id)}`, signal);
+  return request<{ item: Product }>(`/api/products/${encodeURIComponent(id)}`, { signal });
+}
+
+export type RegisterInput = { name: string; email: string; password: string };
+export type PublicUser = { id: number; name: string; email: string; role: "CUSTOMER" | "ADMIN" };
+
+export function registerUser(input: RegisterInput) {
+  return request<{ user: PublicUser }>("/api/auth/register", { method: "POST", body: input });
 }
