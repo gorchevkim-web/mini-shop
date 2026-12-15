@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router";
 import { useCart } from "../context/cart-context";
+import { useAuth } from "../context/auth-context";
 
 // NavLink tells us if its page is the current one (isActive), so we can highlight it.
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -9,6 +10,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function Header() {
   const { count } = useCart();
+  const { user, loading, logout } = useAuth();
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -30,12 +32,27 @@ export default function Header() {
               </span>
             )}
           </NavLink>
-          <Link
-            to="/login"
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
-          >
-            Login
-          </Link>
+          {loading ? null : user ? (
+            <>
+              <span className="max-w-32 truncate text-slate-900" title={user.email}>
+                Hi, {user.name.split(" ")[0]}
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700"
+            >
+              Login
+            </Link>
+          )}
         </nav>
       </div>
     </header>

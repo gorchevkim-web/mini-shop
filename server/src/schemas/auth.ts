@@ -15,3 +15,10 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().max(200, "Email is too long").pipe(z.email("Enter a valid email")),
   password,
 });
+
+// For login we only check the shape. We do NOT apply the "8 characters + number" rules here,
+// because the real check is comparing with the stored hash.
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a valid email")),
+  password: z.string().min(1, "Enter your password").max(200),
+});

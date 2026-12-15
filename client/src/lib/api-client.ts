@@ -1,4 +1,5 @@
 import { API_URL } from "../api";
+import { getToken } from "./token";
 import type { Product } from "../types/product";
 
 export type SortOption = "featured" | "price_asc" | "price_desc" | "name";
@@ -30,10 +31,14 @@ type RequestOptions = { method?: "GET" | "POST"; body?: unknown; signal?: AbortS
 async function request<T>(path: string, { method = "GET", body, signal }: RequestOptions = {}): Promise<T> {
   let res: Response;
   try {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const token = getToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`; // proves who we are
     res = await fetch(`${API_URL}${path}`, {
       method,
       signal,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (err) {
@@ -76,4 +81,12 @@ export type PublicUser = { id: number; name: string; email: string; role: "CUSTO
 
 export function registerUser(input: RegisterInput) {
   return request<{ user: PublicUser }>("/api/auth/register", { method: "POST", body: input });
+}
+
+export function loginUser(input: { email: string; password: string }) {
+  return request<{ token: string; user: PublicUser }>("/api/auth/login", { method: "POST", body: input });
+}
+
+export function fetchMe(signal?: AbortSignal) {
+  return request<{ user: PublicUser }>("/api/auth/me", { signal });
 }

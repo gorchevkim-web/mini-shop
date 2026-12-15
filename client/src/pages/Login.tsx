@@ -1,25 +1,45 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import FormField from "../components/FormField";
+import { ErrorBox } from "../components/Status";
+import { useAuth } from "../context/auth-context";
+import { ApiError } from "../lib/api-client";
 import { validateEmail } from "../lib/validation";
 
 export default function Login() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [done, setDone] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  // Already logged in? Nothing to do here.
+  if (user) return <Navigate to="/" replace />;
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault(); // stop the browser from reloading the page
     const next = {
       email: validateEmail(email),
       password: password ? "" : "Enter your password",
     };
     setErrors(next);
-    setDone(false);
-    if (!next.email && !next.password) {
-      // Phase 5 will send the email and password to the server here.
-      setDone(true);
+    setServerError("");
+    if (next.email || next.password) return;
+
+    setSubmitting(true);
+    try {
+      await login(email, password);
+      navigate("/", { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 400) {
+        const f = err.fieldErrors;
+        setErrors({ email: f.email?.[0], password: f.password?.[0] });
+      } else {
+        setServerError(err instanceof Error ? err.message : "Login failed");
+      }
+      setSubmitting(false);
     }
   }
 
@@ -47,19 +67,15 @@ export default function Login() {
           onChange={setPassword}
           error={errors.password}
         />
+        {serverError && <ErrorBox message={serverError} />}
         <button
           type="submit"
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700"
+          disabled={submitting}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Login
+          {submitting ? "Logging in..." : "Login"}
         </button>
       </form>
-
-      {done && (
-        <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status">
-          The form is valid. Real login with the server comes in Phase 5.
-        </p>
-      )}
 
       <p className="mt-6 text-sm text-slate-600">
         New here?{" "}

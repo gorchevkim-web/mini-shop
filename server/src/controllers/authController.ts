@@ -2,7 +2,8 @@ import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
-import { registerSchema } from "../schemas/auth";
+import { loginSchema, registerSchema } from "../schemas/auth";
+import { signToken } from "../lib/jwt";
 import { HttpError } from "../utils/httpError";
 
 // Higher = slower to crack, but also slower for us. 12 is a good everyday value.
@@ -31,4 +32,30 @@ export async function register(req: Request, res: Response) {
     }
     throw err;
   }
+}
+
+// A real-looking hash that matches no password. When the email does not exist we still
+// compare against it, so "no such user" takes as long as "wrong password".
+// Otherwise an attacker could measure the time and find out which emails have accounts.
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password-1", BCRYPT_ROUNDS);
+
+// POST /api/auth/login   body: { email, password }
+export async function login(req: Request, res: Response) {
+  const { email, password } = loginSchema.parse(req.body);
+
+  const found = await prisma.user.findUnique({ where: { email } });
+  const passwordOk = await bcrypt.compare(password, found?.passwordHash ?? DUMMY_HASH);
+
+  // Same message for "wrong email" and "wrong password", so nobody can probe which emails exist.
+  if (!found || !passwordOk) throw new HttpError(401, "Invalid email or password");
+
+  res.json({
+    token: signToken(found.id),
+    user: { id: found.id, name: found.name, email: found.email, role: found.role },
+  });
+}
+
+// GET /api/auth/me   header: Authorization: Bearer <token>
+export function me(req: Request, res: Response) {
+  res.json({ user: req.user }); // requireAuth already loaded and checked the user
 }

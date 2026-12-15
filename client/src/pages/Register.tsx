@@ -112,7 +112,10 @@ export default function Register() {
 
       {createdEmail && (
         <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
-          Account created for {createdEmail}. Login is the next step we build.
+          Account created for {createdEmail}.{" "}
+          <Link to="/login" className="font-semibold underline">
+            Log in now
+          </Link>
         </p>
       )}
 
