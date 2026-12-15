@@ -33,6 +33,7 @@ export default function Header() {
             )}
           </NavLink>
           {user && <NavLink to="/orders" className={linkClass}>Orders</NavLink>}
+          {user?.role === "ADMIN" && <NavLink to="/admin" className={linkClass}>Admin</NavLink>}
           {loading ? null : user ? (
             <>
               <span className="max-w-32 truncate text-slate-900" title={user.email}>

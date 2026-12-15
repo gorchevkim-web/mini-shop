@@ -25,7 +25,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal };
+type RequestOptions = { method?: "GET" | "POST" | "PATCH"; body?: unknown; signal?: AbortSignal };
 
 // One function for every request, so errors are handled in ONE place.
 async function request<T>(path: string, { method = "GET", body, signal }: RequestOptions = {}): Promise<T> {
@@ -116,4 +116,26 @@ export function fetchOrders(signal?: AbortSignal) {
 
 export function fetchOrder(id: string, signal?: AbortSignal) {
   return request<{ item: Order }>(`/api/orders/${encodeURIComponent(id)}`, { signal });
+}
+
+// ---- Admin (the server refuses all of these unless the user is an ADMIN) ----
+export type AdminOrder = Order & { customer: { id: number; name: string; email: string } };
+export type AdminSummary = {
+  orders: number;
+  counts: Record<OrderStatus, number>;
+  revenue: number;
+  customers: number;
+};
+
+export function fetchAdminSummary(signal?: AbortSignal) {
+  return request<AdminSummary>("/api/admin/summary", { signal });
+}
+
+export function fetchAdminOrders(status?: OrderStatus, signal?: AbortSignal) {
+  const qs = status ? `?status=${status}` : "";
+  return request<{ items: AdminOrder[]; total: number }>(`/api/admin/orders${qs}`, { signal });
+}
+
+export function updateOrderStatus(id: number, status: OrderStatus) {
+  return request<{ item: AdminOrder }>(`/api/admin/orders/${id}/status`, { method: "PATCH", body: { status } });
 }

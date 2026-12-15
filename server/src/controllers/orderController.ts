@@ -6,10 +6,10 @@ import { createOrderSchema } from "../schemas/order";
 import { idParamSchema } from "../schemas/product";
 import { HttpError } from "../utils/httpError";
 
-type OrderRow = Prisma.OrderGetPayload<{ include: { items: true } }>;
+export type OrderRow = Prisma.OrderGetPayload<{ include: { items: true } }>;
 
 // Reshape a database row into what the website needs (plain numbers, tidy names).
-function toDto(o: OrderRow) {
+export function toDto(o: OrderRow) {
   return {
     id: o.id,
     status: o.status,

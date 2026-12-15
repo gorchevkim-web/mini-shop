@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import adminRouter from "./routes/admin";
 import authRouter from "./routes/auth";
 import categoriesRouter from "./routes/categories";
 import ordersRouter from "./routes/orders";
@@ -30,6 +31,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/admin", adminRouter);
 
 // These two must stay LAST
 app.use(notFound);
