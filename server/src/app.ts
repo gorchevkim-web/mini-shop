@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import authRouter from "./routes/auth";
 import categoriesRouter from "./routes/categories";
 import productsRouter from "./routes/products";
 import { prisma } from "./lib/prisma";
@@ -24,6 +25,7 @@ app.get("/api/health/db", async (_req, res) => {
   res.json({ status: "ok", database: "connected" });
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/categories", categoriesRouter);
 
