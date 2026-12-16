@@ -7,7 +7,8 @@ import { signToken } from "../lib/jwt";
 import { HttpError } from "../utils/httpError";
 
 // Higher = slower to crack, but also slower for us. 12 is a good everyday value.
-const BCRYPT_ROUNDS = 12;
+// (The automatic tests use 4 so they run fast. Real use always gets 12.)
+const BCRYPT_ROUNDS = process.env.NODE_ENV === "test" ? 4 : 12;
 
 // POST /api/auth/register   body: { name, email, password }
 export async function register(req: Request, res: Response) {
