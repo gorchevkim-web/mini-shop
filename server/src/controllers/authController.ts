@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 import { loginSchema, registerSchema } from "../schemas/auth";
